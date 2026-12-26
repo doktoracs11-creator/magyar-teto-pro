@@ -1,0 +1,22 @@
+
+{
+  "id": "./",
+  "name": "Magyar Tető Kalkulátor PRO",
+  "short_name": "Tető PRO",
+  "description": "Gerály Zoltán ev. tetőépítési kalkulátora",
+  "lang": "hu",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f4f3",
+  "theme_color": "#244b3c",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
