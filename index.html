@@ -1,1 +1,161 @@
 
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#244b3c">
+<meta name="description" content="Magyar Tető Kalkulátor PRO">
+<link rel="manifest" href="./manifest.json">
+<title>Magyar Tető Kalkulátor PRO</title>
+<style>
+:root{--green:#244b3c;--bg:#f2f4f3;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:#24342d;padding-bottom:30px}
+header{background:var(--green);color:white;padding:25px 18px}
+header h1{font-size:22px;margin:0 0 7px}
+header p{font-size:12px;margin:0;opacity:.8}
+main{max-width:650px;margin:auto;padding:14px}
+.card{background:white;border-radius:13px;padding:17px;margin-bottom:13px;box-shadow:0 2px 8px #0000000a}
+h2{font-size:16px;margin:0 0 15px;color:var(--green)}
+label{display:block;font-size:13px;font-weight:bold;margin:12px 0 5px}
+input{width:100%;padding:12px;border:1px solid #d5ded9;border-radius:8px;font-size:16px;background:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{border:0;border-radius:9px;padding:14px;background:var(--green);color:white;font-weight:bold;font-size:15px;width:100%;cursor:pointer;margin-top:8px}
+button.secondary{background:#e5eee9;color:var(--green)}
+.result{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #edf0ee;font-size:14px;gap:10px}
+.result strong{color:var(--green);text-align:right}
+.total{font-size:22px;font-weight:bold;color:var(--green);padding-top:15px}
+.small{font-size:11px;color:#77847d;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+<h1>🏠 Magyar Tető Kalkulátor PRO</h1>
+<p>Gerály Zoltán ev. tetőépítési kalkulátora</p>
+</header>
+<main>
+<section class="card">
+<h2>1. Tető méretei</h2>
+<div class="grid">
+<div><label>Épület hossza (m)</label><input id="length" type="number" value="10" min="0" step=".1"></div>
+<div><label>Épület szélessége (m)</label><input id="width" type="number" value="8" min="0" step=".1"></div>
+<div><label>Tetőhajlás (fok)</label><input id="angle" type="number" value="35" min="1" max="80"></div>
+<div><label>Eresztúlnyúlás (m)</label><input id="overhang" type="number" value="0.5" min="0" step=".05"></div>
+</div>
+</section>
+<section class="card">
+<h2>2. Anyagfelhasználás</h2>
+<div class="grid">
+<div><label>Cserép (db/m²)</label><input id="tiles" type="number" value="10" step=".1"></div>
+<div><label>Vágási tartalék (%)</label><input id="waste" type="number" value="10"></div>
+<div><label>Tetőléc távolság (m)</label><input id="battenSpace" type="number" value=".33" step=".01"></div>
+<div><label>Szarufa távolság (m)</label><input id="rafterSpace" type="number" value=".8" step=".05"></div>
+</div>
+</section>
+<section class="card">
+<h2>3. Egységárak (Ft)</h2>
+<div class="grid">
+<div><label>Cserép (Ft/db)</label><input id="tilePrice" type="number" value="550"></div>
+<div><label>Fólia (Ft/m²)</label><input id="foilPrice" type="number" value="450"></div>
+<div><label>Tetőléc (Ft/fm)</label><input id="battenPrice" type="number" value="250"></div>
+<div><label>Ellenléc (Ft/fm)</label><input id="counterPrice" type="number" value="300"></div>
+<div><label>Munkadíj (Ft/m²)</label><input id="laborPrice" type="number" value="6500"></div>
+<div><label>Egyéb költség (Ft)</label><input id="otherPrice" type="number" value="0"></div>
+</div>
+</section>
+<section class="card">
+<h2>4. Kalkuláció eredménye</h2>
+<div id="results" aria-live="polite"></div>
+<button onclick="window.print()" class="secondary">Kalkuláció nyomtatása / PDF</button>
+<button onclick="saveProject()">Projekt mentése</button>
+<button onclick="resetProject()" class="secondary">Adatok alaphelyzetbe</button>
+<p class="small">Az adatok automatikusan mentődnek ezen a készüléken.</p>
+</section>
+<section class="card">
+<h2>5. Mentett projekt</h2>
+<div id="saved">Nincs külön mentett projekt.</div>
+</section>
+</main>
+<script>
+const ids=['length','width','angle','overhang','tiles','waste','battenSpace','rafterSpace','tilePrice','foilPrice','battenPrice','counterPrice','laborPrice','otherPrice'];
+const el=id=>document.getElementById(id);
+const num=id=>Math.max(0,Number(el(id).value)||0);
+const money=n=>Math.round(n).toLocaleString('hu-HU')+' Ft';
+function calculate(){
+ const L=num('length'),W=num('width'),A=num('angle'),O=num('overhang');
+ const rad=A*Math.PI/180;
+ const cos=Math.cos(rad);
+ const planL=L+2*O, planW=W/2+O;
+ const slope=cos>0?planW/cos:0;
+ const area=2*planL*slope;
+ const waste=1+num('waste')/100;
+ const tileCount=Math.ceil(area*num('tiles')*waste);
+ const foil=area*waste;
+ const rows=num('battenSpace')>0?Math.ceil(slope/num('battenSpace'))+1:0;
+ const battens=rows*planL*2;
+ const rafters=num('rafterSpace')>0?Math.ceil(planL/num('rafterSpace'))+1:0;
+ const counter=rafters*slope*2;
+ const tileCost=tileCount*num('tilePrice');
+ const foilCost=foil*num('foilPrice');
+ const battenCost=battens*num('battenPrice');
+ const counterCost=counter*num('counterPrice');
+ const labor=area*num('laborPrice');
+ const other=num('otherPrice');
+ const total=tileCost+foilCost+battenCost+counterCost+labor+other;
+ const rowsData=[
+ ['Tetőfelület',area.toFixed(2)+' m²'],
+ ['Egy tetősík felülete',(area/2).toFixed(2)+' m²'],
+ ['Szarufahossz (geometriai)',slope.toFixed(2)+' m'],
+ ['Tetőcserép',tileCount.toLocaleString('hu-HU')+' db'],
+ ['Tetőfólia',foil.toFixed(2)+' m²'],
+ ['Tetőléc',battens.toFixed(2)+' fm'],
+ ['Ellenléc',counter.toFixed(2)+' fm'],
+ ['Cserép költsége',money(tileCost)],
+ ['Fólia költsége',money(foilCost)],
+ ['Tetőléc költsége',money(battenCost)],
+ ['Ellenléc költsége',money(counterCost)],
+ ['Munkadíj',money(labor)],
+ ['Egyéb költség',money(other)]
+ ];
+ el('results').innerHTML=rowsData.map(x=>'<div class="result"><span>'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('')+
+ '<div class="total">Összesen: '+money(total)+'</div>';
+}
+function getData(){
+ return Object.fromEntries(ids.map(id=>[id,el(id).value]));
+}
+function loadData(data){
+ ids.forEach(id=>{if(data[id]!==undefined)el(id).value=data[id]});
+ calculate();
+}
+function autoSave(){
+ try{localStorage.setItem('tetoProDraft',JSON.stringify(getData()))}catch(e){}
+}
+function saveProject(){
+ autoSave();
+ try{
+ localStorage.setItem('tetoProProject',JSON.stringify(getData()));
+ el('saved').textContent='Projekt sikeresen elmentve.';
+ }catch(e){el('saved').textContent='A mentés nem sikerült.'}
+}
+function resetProject(){
+ if(confirm('Biztosan törlöd a munkalap adatait?')){
+ localStorage.removeItem('tetoProDraft');
+ ids.forEach(id=>el(id).value='0');
+ calculate();autoSave();
+ }
+}
+ids.forEach(id=>el(id).addEventListener('input',()=>{calculate();autoSave()}));
+try{
+ const draft=JSON.parse(localStorage.getItem('tetoProDraft')||'null');
+ if(draft)loadData(draft);
+ const saved=localStorage.getItem('tetoProProject');
+ if(saved)el('saved').textContent='Van elmentett projekt.';
+}catch(e){}
+calculate();
+if('serviceWorker' in navigator){
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
